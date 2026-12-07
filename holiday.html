@@ -52,6 +52,8 @@
 <div><label for="ho-year">Year</label><input type="number" id="ho-year" min="2000" max="2100" step="1" inputmode="numeric"></div>
 <div><label for="ho-leave">Vacation days available</label><input type="number" id="ho-leave" min="1" max="60" step="1" value="5" inputmode="numeric"></div>
 </div>
+<label for="ho-mode">What do you prefer?</label>
+<select id="ho-mode"><option value="long">Fewer, longer breaks</option><option value="short">More short breaks and long weekends</option></select>
 <label for="ho-wk">Weekend days</label>
 <select id="ho-wk"><option value="0,6">Saturday and Sunday</option><option value="5,6">Friday and Saturday</option><option value="6">Saturday only</option><option value="0">Sunday only</option></select>
 <label for="ho-cn">Country (adds its fixed-date public holidays)</label>
@@ -75,16 +77,19 @@ const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,"0");
 /*PURE*/
 const DN=864e5;
-function planBreaks(y,N,wk,H){
+function planBreaks(y,N,wk,H,mode){
 const start=Date.UTC(y,0,1),days=Math.round((Date.UTC(y+1,0,1)-start)/DN),off=[];
 for(let i=0;i<days;i++){const dt=new Date(start+i*DN);off.push(wk.includes(dt.getUTCDay())||H.has(dt.toISOString().slice(0,10)));}
+const sc=l=>mode==="short"?l:l*l,cw=[0];
+for(let i=0;i<days;i++)cw.push(cw[i]+(off[i]?0:1));
 const S=Array.from({length:days+2},()=>[]);
-for(let a=0;a<days;a++){if(!off[a]||(a>0&&off[a-1]))continue;let u=0;
-for(let b=a;b<days&&b-a<45;b++){if(!off[b])u++;if(u>N)break;if(off[b]&&u>0&&(b===days-1||!off[b+1]))S[a].push({a,b,len:b-a+1,used:u});}}
+for(let A=0;A<days;A++){if(A>0&&off[A-1])continue;
+for(let B=A;B<days&&B-A<100;B++){const used=cw[B+1]-cw[A];if(used>N)break;if(B<days-1&&off[B+1])continue;
+const len=B-A+1;if(used<1||len-used<1||len<3)continue;S[A].push({a:A,b:B,len,used,sc:sc(len)});}}
 const f=Array.from({length:days+2},()=>new Array(N+1).fill(-1)),bk=Array.from({length:days+2},()=>new Array(N+1).fill(null));f[0][0]=0;
 for(let t=0;t<=days;t++)for(let u=0;u<=N;u++){const v=f[t][u];if(v<0)continue;
 if(v>f[t+1][u]){f[t+1][u]=v;bk[t+1][u]={t,u};}
-for(const w of S[t]){const nt=Math.min(w.b+2,days+1),nu=u+w.used;if(nu>N)continue;const nv=v+w.len;if(nv>f[nt][nu]){f[nt][nu]=nv;bk[nt][nu]={t,u,w};}}}
+for(const w of S[t]){const nt=Math.min(w.b+2,days+1),nu=u+w.used,nv=v+w.sc;if(nu>N)continue;if(nv>f[nt][nu]){f[nt][nu]=nv;bk[nt][nu]={t,u,w};}}}
 let bu=0;for(let u=1;u<=N;u++)if(f[days+1][u]>f[days+1][bu])bu=u;
 const out=[];let t=days+1,u=bu;
 while(t>0){const k=bk[t][u];if(!k)break;if(k.w)out.push(k.w);t=k.t;u=k.u;}
@@ -98,6 +103,11 @@ AU:[[1,1],[1,26,"Australia Day"],[4,25,"Anzac Day"],[12,25],[12,26]],NZ:[[1,1],[
 DE:[[1,1],[5,1],[10,3,"German Unity Day"],[12,25],[12,26]],FR:[[1,1],[5,1],[5,8,"Victory in Europe Day"],[7,14,"Bastille Day"],[8,15,"Assumption"],[11,1,"All Saints' Day"],[11,11,"Armistice Day"],[12,25]],
 NL:[[1,1],[4,27,"King's Day"],[12,25],[12,26]],JP:[[1,1],[2,11,"National Foundation Day"],[2,23,"Emperor's Birthday"],[4,29,"Showa Day"],[5,3,"Constitution Day"],[5,4,"Greenery Day"],[5,5,"Children's Day"],[11,3,"Culture Day"],[11,23,"Labor Thanksgiving Day"]]};
 const NM={"1-1":"New Year's Day","12-25":"Christmas Day","12-26":"Boxing Day / St Stephen's Day","5-1":"Labour Day"};
+const NOTE={IN:"India: Republic Day, Independence Day, Gandhi Jayanti and Christmas Day are fixed-date national holidays. "+
+"Festivals such as Holi, Diwali and Eid follow lunar calendars, and state holidays differ by state, "+
+"so add them yourself from your official state or employer list.",
+_:"Only holidays with a fixed date are added. Holidays that move (festivals, Easter, Thanksgiving) "+
+"and state or regional holidays are not included. Add them below from your official calendar."};
 let hols=[],editKey="";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const err=m=>{$("ho-err").textContent=m||"";};
@@ -116,7 +126,7 @@ function resetForm(){editKey="";$("ho-date").value="";$("ho-name").value="";$("h
 function stale(){$("ho-res").innerHTML="";}
 $("ho-year").onchange=()=>{const y=getYear();if(y===null){err("Enter a whole year between 2000 and 2100.");return;}err("");resetForm();applyCountry();draw();stale();};
 $("ho-cn").onchange=()=>{if(getYear()===null){err("Enter a valid year first.");$("ho-cn").value="";return;}err("");applyCountry();draw();stale();
-$("ho-cnote").textContent=$("ho-cn").value==="IN"?"India: Republic Day, Independence Day, Gandhi Jayanti and Christmas Day are fixed-date national holidays. Festivals such as Holi, Diwali and Eid follow lunar calendars, and state holidays differ by state, so add them yourself from your official state or employer list.":"Only holidays with a fixed date are added. Holidays that move (festivals, Easter, Thanksgiving) and state or regional holidays are not included. Add them below from your official calendar.";};
+$("ho-cnote").textContent=NOTE[$("ho-cn").value==="IN"?"IN":"_"];};
 $("ho-add").onclick=()=>{const y=getYear();if(y===null)return err("Enter a whole year between 2000 and 2100 first.");const s=$("ho-date").value;if(!s)return err("Choose a holiday date.");
 const e=dateErr(s,y);if(e)return err(e);const n=$("ho-name").value.trim().slice(0,40);
 if(editKey){if(s!==editKey&&hols.some(h=>h.d===s))return err("That date is already in your list.");const h=hols.find(x=>x.d===editKey);if(h){h.d=s;h.n=n||h.n;h.src="custom";}}
@@ -127,7 +137,7 @@ $("ho-list").onclick=e=>{const r=e.target.dataset.r,ed=e.target.dataset.e;
 if(r){hols=hols.filter(h=>h.d!==r);if(editKey===r)resetForm();draw();stale();}
 if(ed){const h=hols.find(x=>x.d===ed);if(h){editKey=ed;$("ho-date").value=h.d;$("ho-name").value=h.n;$("ho-add").textContent="Save changes";$("ho-cancel").hidden=false;$("ho-date").focus();}}};
 $("ho-go").onclick=()=>{const y=getYear();if(y===null)return err("Enter a whole year between 2000 and 2100.");const N=getLeave();if(N===null)return err("Vacation days must be a whole number from 1 to 60.");err("");
-const H=new Set(hols.filter(h=>h.d.startsWith(y+"-")).map(h=>h.d)),P=planBreaks(y,N,$("ho-wk").value.split(",").map(Number),H);
+const H=new Set(hols.filter(h=>h.d.startsWith(y+"-")).map(h=>h.d)),P=planBreaks(y,N,$("ho-wk").value.split(",").map(Number),H,$("ho-mode").value);
 if(!P.length){$("ho-res").innerHTML='<p class="note">No breaks found. Try more vacation days or add more holidays.</p>';return;}
 const used=P.reduce((s,p)=>s+p.used,0),tot=P.reduce((s,p)=>s+p.len,0);
 $("ho-res").innerHTML=`<div class="sumbox"><b>Total vacation days used: ${used} of ${N}</b> (${N-used} left)<br>Total days off across ${P.length} break${P.length>1?"s":""}: ${tot}</div>`+P.map((p,i)=>`<div class="win"><b>Plan ${i+1}: ${F(p.startMs)} to ${F(p.endMs)}</b><dl class="kv"><dt>Start</dt><dd>${F(p.startMs)}</dd><dt>End</dt><dd>${F(p.endMs)}</dd><dt>Calendar days</dt><dd>${p.len}</dd><dt>Weekend and holiday days</dt><dd>${p.off}</dd><dt>Working days</dt><dd>${p.used}</dd><dt>Vacation days needed</dt><dd>${p.used}</dd></dl><div class="hint">Take leave: ${p.runs.map(r=>r[0]===r[1]?F(p.startMs+(r[0]-p.a)*DN):F(p.startMs+(r[0]-p.a)*DN)+" to "+F(p.startMs+(r[1]-p.a)*DN)).join(", ")}</div></div>`).join("")+'<p class="note">Confirm dates with your employer and the official holiday calendar before booking.</p>';};

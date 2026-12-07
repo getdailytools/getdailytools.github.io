@@ -63,6 +63,7 @@
 <label><input type="checkbox" value="intl"> International</label>
 </div>
 <div class="checks"><label><input type="checkbox" id="pk-ld"> I can do laundry during the trip</label></div>
+<div id="pk-lfw" hidden><label for="pk-lf">How often can you do laundry?</label><select id="pk-lf"><option value="3">Every 3 days</option><option value="5">Every 5 days</option><option value="7" selected>Every 7 days</option><option value="10">Every 10 days</option></select></div>
 <button id="pk-go">Build my list</button>
 <p class="note" id="pk-err" role="alert"></p>
 </div>
@@ -86,11 +87,11 @@
 <script>
 const $=id=>document.getElementById(id);
 /*PURE*/
-function genItems(days,wx,ty,ld){
+function genItems(days,wx,ty,lf){
 const I=[],has=x=>ty.includes(x),add=(c,n,q)=>{if(!I.some(i=>i.c===c&&i.n.toLowerCase()===n.toLowerCase()))I.push({c,n,q:q||1,p:false,x:false,u:false});};
-const eff=ld?Math.min(days,7):Math.min(days,14),C="Clothing";
+const eff=lf>0?Math.min(days,lf):days,C="Clothing";
 add(C,"Underwear",eff+1);add(C,"Socks (pairs)",eff+1);add(C,"Tops",Math.max(1,Math.ceil(eff*.75)));add(C,"Pants or shorts",Math.max(1,Math.ceil(eff/3)));add(C,"Sleepwear",Math.max(1,Math.ceil(eff/5)));
-if(ld||days>7)add(C,"Laundry bag and detergent");
+if(lf>0&&days>lf)add(C,"Laundry bag and detergent");
 if(wx==="hot"){add(C,"Sunglasses");add(C,"Hat");add(C,"Sandals");}
 if(wx==="cold"){add(C,"Warm jacket");add(C,"Thermal base layers",Math.max(1,Math.ceil(eff/4)));add(C,"Scarf");add(C,"Gloves");add(C,"Beanie");add(C,"Warm socks (pairs)",Math.max(1,Math.ceil(eff/3)));}
 if(wx==="rain"){add(C,"Rain jacket or umbrella");add(C,"Quick-dry clothes",Math.max(1,Math.ceil(eff/3)));add(C,"Waterproof shoes");add(C,"Waterproof pouch for phone and papers");}
@@ -115,21 +116,21 @@ const cats=()=>[...new Set(items.map(i=>i.c))];
 const qOK=v=>{const n=Number(v);return String(v).trim()!==""&&Number.isInteger(n)&&n>=1&&n<=99?n:null;};
 function prog(){const t=items.length,p=items.filter(i=>i.p).length;$("pk-cnt").textContent=p+" of "+t+" packed";$("pk-bar").max=Math.max(1,t);$("pk-bar").value=p;}
 function render(){if(!meta)return;$("pk-wrap").hidden=false;
-const eff=meta.ld?Math.min(meta.days,7):Math.min(meta.days,14);
-$("pk-sum").textContent=meta.days+" day trip, "+WX[meta.wx].toLowerCase()+" weather"+(meta.ty.length?", "+meta.ty.map(t=>TY[t].toLowerCase()).join(", "):"")+". Clothing is sized for "+eff+" day"+(eff>1?"s":"")+(meta.days>eff?" of wear. Tick the laundry box and rebuild to pack even less.":meta.ld&&meta.days>7?" because you can do laundry.":".");
+const eff=meta.lf>0?Math.min(meta.days,meta.lf):meta.days,lw=meta.lf>0&&meta.days>meta.lf;
+$("pk-sum").textContent=meta.days+" day trip, "+WX[meta.wx].toLowerCase()+" weather"+(meta.ty.length?", "+meta.ty.map(t=>TY[t].toLowerCase()).join(", "):"")+". "+(lw?"Clothing is sized for "+eff+" days between laundry stops (laundry every "+meta.lf+" days), plus one spare set of underwear and socks.":"Clothing is sized for all "+meta.days+(meta.days===1?" day":" days")+" with no laundry, plus one spare set of underwear and socks.");
 $("pk-res").innerHTML=cats().map(c=>`<h3>${esc(c)}</h3>`+items.map((it,i)=>it.c!==c?"":`<div class="it${it.p?" done":""}"><input type="checkbox" class="pc" data-i="${i}" ${it.p?"checked":""} aria-label="Packed: ${esc(it.n)}"><input type="text" class="pn" data-i="${i}" value="${esc(it.n)}" maxlength="60" aria-label="Item name"><input type="number" class="pq" data-i="${i}" value="${it.q}" min="1" max="99" step="1" aria-label="Quantity of ${esc(it.n)}"><button class="alt del" data-i="${i}" aria-label="Delete ${esc(it.n)}">&#10005;</button></div>`).join("")).join("");
-const sel=$("pk-ac");const cur=sel.value;sel.innerHTML=[...new Set([...cats(),"Other"])].map(c=>`<option>${esc(c)}</option>`).join("");sel.value=cur||"Other";
+const sel=$("pk-ac");const cur=sel.value;sel.innerHTML=[...new Set([...cats(),"Other"])].map(c=>`<option>${esc(c)}</option>`).join("");if(cur)sel.value=cur;
 prog();}
 $("pk-go").onclick=()=>{const e=$("pk-err"),v=$("pk-days").value.trim(),d=Number(v);e.textContent="";
 if(v==="")return e.textContent="Enter the number of travel days.";
 if(!Number.isFinite(d)||!Number.isInteger(d))return e.textContent="Use a whole number of days, for example 5.";
 if(d<1)return e.textContent="A trip must be at least 1 day.";
-if(d>60)return e.textContent="The maximum is 60 days. For longer trips, plan around laundry and pack for 7 to 14 days.";
-const ty=[...document.querySelectorAll("#pk-types input:checked")].map(i=>i.value),ld=$("pk-ld").checked,wx=$("pk-wx").value,g=genItems(d,wx,ty,ld),key=i=>i.c+"|"+i.n.toLowerCase();
+if(d>60)return e.textContent="The maximum is 60 days.";
+const ty=[...document.querySelectorAll("#pk-types input:checked")].map(i=>i.value),lf=$("pk-ld").checked?Number($("pk-lf").value):0,wx=$("pk-wx").value,g=genItems(d,wx,ty,lf),key=i=>i.c+"|"+i.n.toLowerCase();
 const old=new Map(items.map(i=>[key(i),i]));
 g.forEach(n=>{const o=old.get(key(n));if(o){n.p=o.p;if(o.x){n.q=o.q;n.x=true;}}});
 items.filter(i=>i.u).forEach(i=>{if(!g.some(n=>key(n)===key(i)))g.push(i);});
-items=g;meta={days:d,wx,ty,ld};render();save();};
+items=g;meta={days:d,wx,ty,lf};render();save();};
 $("pk-res").onchange=e=>{const t=e.target,i=+t.dataset.i,it=items[i];if(!it)return;
 if(t.classList.contains("pc")){it.p=t.checked;t.parentNode.classList.toggle("done",it.p);prog();}
 else if(t.classList.contains("pn")){const n=t.value.trim();if(!n){t.value=it.n;return;}it.n=n;it.x=true;}
@@ -140,6 +141,7 @@ $("pk-add").onclick=()=>{const e=$("pk-aerr"),n=$("pk-an").value.trim(),q=qOK($(
 if(!n)return e.textContent="Enter an item name.";if(q===null)return e.textContent="Quantity must be a whole number from 1 to 99.";
 if(items.some(i=>i.c===c&&i.n.toLowerCase()===n.toLowerCase()))return e.textContent="That item is already in this category.";
 items.push({c,n,q,p:false,x:true,u:true});$("pk-an").value="";$("pk-aq").value=1;render();save();};
+$("pk-ld").onchange=()=>{$("pk-lfw").hidden=!$("pk-ld").checked;};
 $("pk-un").onclick=()=>{items.forEach(i=>i.p=false);render();save();};
 function lines(){const p=items.filter(i=>i.p).length;return {p,body:cats().map(c=>({c,l:items.filter(i=>i.c===c)}))};}
 function buildPrint(){if(!meta)return;const {p,body}=lines();
@@ -151,8 +153,8 @@ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{typ
 (function(){try{const s=JSON.parse(localStorage.getItem(KEY));if(!s||!Array.isArray(s.items)||!s.meta)return;const m=s.meta;
 if(!Number.isInteger(m.days)||m.days<1||m.days>60||!WX[m.wx]||!Array.isArray(m.ty))return;
 items=s.items.filter(i=>i&&typeof i.n==="string"&&i.n.trim()&&typeof i.c==="string"&&qOK(i.q)!==null).map(i=>({c:i.c.slice(0,40),n:i.n.slice(0,60),q:+i.q,p:!!i.p,x:!!i.x,u:!!i.u}));
-meta={days:m.days,wx:m.wx,ty:m.ty.filter(t=>TY[t]),ld:!!m.ld};
-$("pk-days").value=meta.days;$("pk-wx").value=meta.wx;$("pk-ld").checked=meta.ld;document.querySelectorAll("#pk-types input").forEach(i=>i.checked=meta.ty.includes(i.value));
+meta={days:m.days,wx:m.wx,ty:m.ty.filter(t=>TY[t]),lf:[3,5,7,10].includes(m.lf)?m.lf:(m.ld?7:0)};
+$("pk-days").value=meta.days;$("pk-wx").value=meta.wx;$("pk-ld").checked=meta.lf>0;if(meta.lf>0)$("pk-lf").value=meta.lf;$("pk-lfw").hidden=meta.lf===0;document.querySelectorAll("#pk-types input").forEach(i=>i.checked=meta.ty.includes(i.value));
 if(items.length)render();}catch(e){}})();
 </script>
 </body>
