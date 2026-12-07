@@ -84,7 +84,7 @@ const sc=l=>mode==="short"?l:l*l,cw=[0];
 for(let i=0;i<days;i++)cw.push(cw[i]+(off[i]?0:1));
 const S=Array.from({length:days+2},()=>[]);
 for(let A=0;A<days;A++){if(A>0&&off[A-1])continue;
-for(let B=A;B<days&&B-A<100;B++){const used=cw[B+1]-cw[A];if(used>N)break;if(B<days-1&&off[B+1])continue;
+for(let B=A;B<days;B++){const used=cw[B+1]-cw[A];if(used>N)break;if(B<days-1&&off[B+1])continue;
 const len=B-A+1;if(used<1||len-used<1||len<3)continue;S[A].push({a:A,b:B,len,used,sc:sc(len)});}}
 const f=Array.from({length:days+2},()=>new Array(N+1).fill(-1)),bk=Array.from({length:days+2},()=>new Array(N+1).fill(null));f[0][0]=0;
 for(let t=0;t<=days;t++)for(let u=0;u<=N;u++){const v=f[t][u];if(v<0)continue;
