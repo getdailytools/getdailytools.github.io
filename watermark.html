@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Watermark ID Photos and PDFs Online (Free and Private) | Everyday Tools</title>
+<meta name="description" content="Add a watermark to your passport, driver's license or ID copy before you share it. Runs in your browser, so nothing is uploaded.">
+<link rel="canonical" href="https://YOUR-DOMAIN.com/watermark.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Watermark ID Photos and PDFs Online (Free and Private) | Everyday Tools">
+<meta property="og:description" content="Add a watermark to your passport, driver's license or ID copy before you share it. Runs in your browser, so nothing is uploaded.">
+<meta property="og:url" content="https://YOUR-DOMAIN.com/watermark.html">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Watermark ID Photos and PDFs Online (Free and Private)", "url": "https://YOUR-DOMAIN.com/watermark.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+</head>
+<body class="t-watermark">
+<div class="wrap">
+<header class="top"><a class="brand" href="index.html">🧰 Everyday Tools</a></header>
+<nav id="nav">
+<a href="watermark.html" aria-current="true"><i>🛡️</i>ID Watermark</a>
+<a href="sleep.html"><i>🌙</i>Sleep Calculator</a>
+<a href="packing.html"><i>🧳</i>Packing List</a>
+<a href="holiday.html"><i>🏖️</i>Vacation Planner</a>
+<a href="meds.html"><i>💊</i>Medication Chart</a>
+</nav>
+<main>
+<h1 class="pg">Watermark an ID photo or PDF before you send it</h1>
+<p class="lead">Writing the recipient and the date across a copy of your ID makes it much harder to reuse. Your file never leaves your device.</p>
+<section id="watermark" class="on">
+<h2>Watermark an ID copy</h2>
+<p class="hint">Add the reason across a passport, driver's license or ID scan so nobody can reuse it. Your file never leaves your device.</p>
+<label for="wm-file">Choose an image or PDF (JPG, PNG, PDF)</label>
+<input type="file" id="wm-file" accept="image/*,application/pdf">
+<p class="hint" id="wm-st"></p>
+<label for="wm-text">Watermark text</label>
+<input type="text" id="wm-text">
+<div class="row">
+<div><label for="wm-op">Opacity</label><input type="range" id="wm-op" min="15" max="90" value="45"></div>
+<div><label for="wm-sz">Text size</label><input type="range" id="wm-sz" min="3" max="12" value="6"></div>
+</div>
+<canvas id="wm-cv" width="10" height="10" hidden></canvas>
+<button id="wm-dl" hidden>Download</button>
+<p class="hint">PDFs are processed up to 20 pages. The result is an image-based PDF, so the watermark can't be removed, but the text can't be selected.</p>
+</section>
+</main>
+<aside class="about"><h2>Frequently asked questions</h2>
+<details><summary>Is my ID uploaded to a server?</summary><p>No. The watermark is added on your own device, in your browser. The file is never sent anywhere.</p></details><details><summary>Why should I watermark an ID copy?</summary><p>Landlords, banks and employers often ask for ID scans. A visible note such as the recipient's name and the reason makes it harder for someone to reuse the copy for fraud.</p></details><details><summary>Can the watermark be removed from the PDF?</summary><p>PDF pages are flattened into images, so the mark can't be deleted like a normal text layer. No watermark is perfect, so only send ID copies to people you trust.</p></details></aside>
+<footer><p><a href="index.html">All tools</a><a href="privacy.html">Privacy</a></p><p>All calculations happen on your device. Nothing is sent to a server.</p></footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const now=new Date();
+$("wm-text").value="For visa application only, "+now.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+/* 1. Watermark */
+let img=null,pages=null;const cv=$("wm-cv"),cx=cv.getContext("2d");
+function draw(){if(!img)return;const m=1600,s=Math.min(1,m/Math.max(img.width,img.height));
+cv.width=img.width*s;cv.height=img.height*s;cx.drawImage(img,0,0,cv.width,cv.height);
+const t=$("wm-text").value||" ",fs=cv.width*$("wm-sz").value/100;
+cx.font="700 "+fs+"px Figtree,Arial,sans-serif";cx.fillStyle="rgba(200,20,20,"+$("wm-op").value/100+")";
+cx.strokeStyle="rgba(255,255,255,"+$("wm-op").value/200+")";cx.lineWidth=fs/14;cx.textBaseline="middle";
+const w=cx.measureText(t).width+fs*1.5,h=fs*2.6,d=Math.hypot(cv.width,cv.height);
+cx.save();cx.translate(cv.width/2,cv.height/2);cx.rotate(-Math.PI/6);
+for(let y=-d/2;y<d/2;y+=h)for(let x=-d/2+((Math.round(y/h)%2)*w/2);x<d/2;x+=w){cx.strokeText(t,x,y);cx.fillText(t,x,y);}
+cx.restore();cv.hidden=false;$("wm-dl").hidden=false;}
+$("wm-file").onchange=async e=>{const f=e.target.files[0];if(!f)return;pages=null;const st=$("wm-st");st.textContent="";
+if(f.type==="application/pdf"){try{st.textContent="Loading PDF…";
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
+const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;pages=[];
+for(let n=1;n<=Math.min(doc.numPages,20);n++){const p=await doc.getPage(n),vp=p.getViewport({scale:1.6}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;await p.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;pages.push(c);}
+img=pages[0];draw();st.textContent="Previewing page 1. The watermark will be added to all "+pages.length+" page(s).";
+}catch(err){pages=null;st.textContent="Couldn't read this PDF. It may be password-protected or damaged.";}return;}
+const i=new Image();
+i.onload=()=>{img=i;draw();};i.src=URL.createObjectURL(f);};
+["wm-text","wm-op","wm-sz"].forEach(i=>$(i).oninput=draw);
+$("wm-dl").onclick=()=>{if(pages){const {jsPDF}=window.jspdf;let pdf;pages.forEach((p,k)=>{img=p;draw();const w=cv.width,h=cv.height,o=w>h?"l":"p";if(k)pdf.addPage([w,h],o);else pdf=new jsPDF({unit:"px",format:[w,h],orientation:o,hotfixes:["px_scaling"]});pdf.addImage(cv.toDataURL("image/jpeg",.9),"JPEG",0,0,w,h);});img=pages[0];draw();pdf.save("watermarked.pdf");return;}
+const a=document.createElement("a");a.download="watermarked.jpg";a.href=cv.toDataURL("image/jpeg",.92);a.click();};
+
+</script>
+</body>
+</html>

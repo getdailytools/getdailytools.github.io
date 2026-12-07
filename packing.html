@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Free Packing List Generator for Any Trip | Everyday Tools</title>
+<meta name="description" content="Create a packing checklist based on trip length, weather and type of trip. Tick items off and print the list.">
+<link rel="canonical" href="https://YOUR-DOMAIN.com/packing.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Free Packing List Generator for Any Trip | Everyday Tools">
+<meta property="og:description" content="Create a packing checklist based on trip length, weather and type of trip. Tick items off and print the list.">
+<meta property="og:url" content="https://YOUR-DOMAIN.com/packing.html">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Free Packing List Generator for Any Trip", "url": "https://YOUR-DOMAIN.com/packing.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+</head>
+<body class="t-packing">
+<div class="wrap">
+<header class="top"><a class="brand" href="index.html">🧰 Everyday Tools</a></header>
+<nav id="nav">
+<a href="watermark.html"><i>🛡️</i>ID Watermark</a>
+<a href="sleep.html"><i>🌙</i>Sleep Calculator</a>
+<a href="packing.html" aria-current="true"><i>🧳</i>Packing List</a>
+<a href="holiday.html"><i>🏖️</i>Vacation Planner</a>
+<a href="meds.html"><i>💊</i>Medication Chart</a>
+</nav>
+<main>
+<h1 class="pg">Packing list generator</h1>
+<p class="lead">Choose the number of days, the weather and what you'll be doing. We'll build a checklist you can tick off or print.</p>
+<section id="packing" class="on">
+<h2>Trip packing list</h2>
+<p class="hint">Tell us the length, weather and type of trip. Tick items off as you pack, or print the list.</p>
+<div id="pk-form">
+<div class="row">
+<div><label for="pk-days">Trip length (days)</label><input type="number" id="pk-days" min="1" max="60" value="5"></div>
+<div><label for="pk-wx">Weather</label>
+<select id="pk-wx"><option value="hot">Hot</option><option value="mild">Mild</option><option value="cold">Cold</option><option value="rain">Rainy</option></select></div>
+</div>
+<label>Trip type</label>
+<div class="checks" id="pk-types">
+<label><input type="checkbox" value="biz"> Business</label>
+<label><input type="checkbox" value="beach"> Beach</label>
+<label><input type="checkbox" value="hike"> Hiking</label>
+<label><input type="checkbox" value="kids"> With kids</label>
+<label><input type="checkbox" value="intl"> International</label>
+</div>
+<button id="pk-go">Build my list</button>
+</div>
+<div class="res list" id="pk-res"></div>
+</section>
+</main>
+<aside class="about"><h2>Frequently asked questions</h2>
+<details><summary>How is the list built?</summary><p>It starts with the basics for your trip length, then adds items for the weather and each trip type you choose, such as beach, hiking or business.</p></details><details><summary>Can I print the list?</summary><p>Yes. Press Print list below the checklist. Only the list is printed.</p></details><details><summary>Does it cover international trips?</summary><p>Yes. Choose International to add passport, visa or travel authorization, insurance and a plug adapter. Always check your destination's official entry rules.</p></details></aside>
+<footer><p><a href="index.html">All tools</a><a href="privacy.html">Privacy</a></p><p>All calculations happen on your device. Nothing is sent to a server.</p></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+/* 3. Packing */
+$("pk-go").onclick=()=>{const d=+$("pk-days").value||1,wx=$("pk-wx").value,ty=[...document.querySelectorAll("#pk-types input:checked")].map(i=>i.value);
+const set=x=>ty.includes(x),n=Math.min(d,7),G={};const add=(g,...a)=>{(G[g]=G[g]||[]).push(...a)};
+add("Clothing",`${n+1} underwear and socks`,`${Math.ceil(n/1.5)} tops`,`${Math.max(1,Math.ceil(n/3))} pants or shorts`,"Sleepwear");
+if(d>7)add("Clothing","Laundry bag and detergent");
+if(wx==="hot")add("Clothing","Light cotton clothes","Sunglasses and hat","Sandals");
+if(wx==="cold")add("Clothing","Warm jacket","Thermal base layers","Scarf, gloves, beanie","Warm socks");
+if(wx==="rain")add("Clothing","Rain jacket or umbrella","Quick-dry clothes","Waterproof shoes","Waterproof pouch for phone and papers");
+if(wx==="mild")add("Clothing","Light jacket or sweater");
+add("Toiletries","Toothbrush and toothpaste","Shampoo and soap (travel size)","Deodorant","Hairbrush","Skincare");
+if(wx==="hot"||set("beach")||set("hike"))add("Toiletries","Sunscreen","Insect repellent");
+add("Electronics","Phone and charger","Power bank","Headphones");if(set("intl"))add("Electronics","Travel plug adapter");
+add("Health","Regular medication (bring extra)","Pain and fever relief","Bandages and antiseptic","Hand sanitizer");
+add("Documents and money","ID or driver's license","Tickets and bookings (offline copies)","Cash and cards");
+if(set("intl"))add("Documents and money","Passport (check expiry date)","Visa or ESTA/eTA/ETIAS confirmation","Travel insurance","Foreign currency");
+if(set("biz"))add("Work","Laptop and charger","Business attire","Business cards and notebook");
+if(set("beach"))add("Beach","Swimwear","Beach towel","Waterproof phone case","Flip-flops");
+if(set("hike"))add("Hiking","Hiking boots","Water bottle","Energy snacks","Flashlight","Offline maps");
+if(set("kids"))add("Kids",`${n+1} extra outfits`,"Favorite toy","Wipes","Kids' medicine and snacks","Entertainment for the journey");
+$("pk-res").innerHTML=Object.entries(G).map(([g,a])=>`<h3>${g}</h3>`+a.map(x=>`<label><input type="checkbox"> ${x}</label>`).join("")).join("")+'<button class="alt" onclick="print()">Print list</button>';};
+
+</script>
+</body>
+</html>

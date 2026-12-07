@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Printable Medication Chart (Large-Print Weekly Schedule) | Everyday Tools</title>
+<meta name="description" content="Make a large-print weekly medication checklist and print it. Free, private and nothing is saved or sent anywhere.">
+<link rel="canonical" href="https://YOUR-DOMAIN.com/meds.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Printable Medication Chart (Large-Print Weekly Schedule) | Everyday Tools">
+<meta property="og:description" content="Make a large-print weekly medication checklist and print it. Free, private and nothing is saved or sent anywhere.">
+<meta property="og:url" content="https://YOUR-DOMAIN.com/meds.html">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Printable Medication Chart (Large-Print Weekly Schedule)", "url": "https://YOUR-DOMAIN.com/meds.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+</head>
+<body class="t-meds">
+<div class="wrap">
+<header class="top"><a class="brand" href="index.html">🧰 Everyday Tools</a></header>
+<nav id="nav">
+<a href="watermark.html"><i>🛡️</i>ID Watermark</a>
+<a href="sleep.html"><i>🌙</i>Sleep Calculator</a>
+<a href="packing.html"><i>🧳</i>Packing List</a>
+<a href="holiday.html"><i>🏖️</i>Vacation Planner</a>
+<a href="meds.html" aria-current="true"><i>💊</i>Medication Chart</a>
+</nav>
+<main>
+<h1 class="pg">Printable medication chart</h1>
+<p class="lead">Build a weekly checklist with big print and tick boxes for each dose. Useful for older adults and their carers.</p>
+<section id="meds" class="on">
+<h2>Printable medication chart</h2>
+<p class="hint">Make a large-print weekly checklist for yourself or a family member. Tick each dose as it's taken. Nothing is saved or sent anywhere.</p>
+<div id="md-form">
+<div class="row"><div><label for="md-name">Name (optional)</label><input type="text" id="md-name"></div>
+<div><label for="md-size">Text size</label><select id="md-size"><option value="1">Standard</option><option value="1.2">Large</option><option value="1.5" selected>Extra large</option></select></div></div>
+<div id="md-rows"></div>
+<button class="alt" id="md-add">Add another medication</button>
+<button id="md-go">Create chart</button>
+<p class="hint" style="margin-top:10px">Tip: choose landscape when printing so the weekly boxes fit.</p>
+</div>
+<div id="md-out" class="res"></div>
+</section>
+</main>
+<aside class="about"><h2>Frequently asked questions</h2>
+<details><summary>Is my medication list saved?</summary><p>No. Everything stays on your device and disappears when you close the page. Print the chart if you want to keep it.</p></details><details><summary>Can I make the print bigger?</summary><p>Yes. Choose Extra large under Text size before creating the chart. Printing in landscape gives the boxes more room.</p></details><details><summary>Is this medical advice?</summary><p>No. This chart is a reminder aid. Always follow your doctor's or pharmacist's instructions.</p></details></aside>
+<footer><p><a href="index.html">All tools</a><a href="privacy.html">Privacy</a></p><p>All calculations happen on your device. Nothing is sent to a server.</p></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+/* 5. Medication chart */
+const TM=["Morning","Noon","Evening","Bedtime"],DY=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function mdRow(){const d=document.createElement("div");d.className="mdr";
+d.innerHTML='<input type="text" class="n" placeholder="Medication (e.g. Metformin)" aria-label="Medication"><input type="text" class="d" placeholder="Dose (e.g. 500 mg, 1 tablet)" aria-label="Dose"><div class="checks">'+TM.map((t,i)=>`<label><input type="checkbox" value="${t}"${i==0?" checked":""}> ${t}</label>`).join("")+'</div><input type="text" class="t" placeholder="Notes (e.g. take with food)" aria-label="Notes"><button class="alt rm" style="margin:0">Remove</button>';
+$("md-rows").append(d);}
+$("md-add").onclick=mdRow;
+$("md-rows").onclick=e=>{if(e.target.classList.contains("rm"))e.target.closest(".mdr").remove();};
+mdRow();
+$("md-go").onclick=()=>{const rows=[...document.querySelectorAll(".mdr")].map(r=>({n:r.querySelector(".n").value.trim(),d:r.querySelector(".d").value.trim(),t:r.querySelector(".t").value.trim(),w:[...r.querySelectorAll("input[type=checkbox]:checked")].map(c=>c.value)})).filter(r=>r.n&&r.w.length);
+if(!rows.length){$("md-out").innerHTML='<p class="note">Add a medication name and tick at least one time of day.</p>';return;}
+let body="";TM.forEach(tm=>rows.filter(r=>r.w.includes(tm)).forEach(r=>{body+=`<tr><th scope="row">${esc(r.n)}${r.d?"<br><span>"+esc(r.d)+"</span>":""}${r.t?"<br><em>"+esc(r.t)+"</em>":""}</th><td><b>${tm}</b></td>${DY.map(()=>'<td class="bx">☐</td>').join("")}</tr>`;}));
+const nm=$("md-name").value.trim();
+$("md-out").innerHTML=`<div class="chart" style="font-size:${$("md-size").value}rem"><h3>Weekly medication chart${nm?" for "+esc(nm):""}</h3><p>Week starting: ______________</p><table><thead><tr><th>Medication</th><th>When</th>${DY.map(d=>"<th>"+d+"</th>").join("")}</tr></thead><tbody>${body}</tbody></table><p class="small">Always follow your doctor's or pharmacist's instructions. This chart is a reminder tool, not medical advice.</p></div><button class="alt" onclick="print()">Print chart</button>`;};
+</script>
+</body>
+</html>

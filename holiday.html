@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vacation Day Optimizer: Longer Breaks, Fewer Days Off | Everyday Tools</title>
+<meta name="description" content="Find the best days to take off around weekends and public holidays to get the longest breaks from the fewest vacation days.">
+<link rel="canonical" href="https://YOUR-DOMAIN.com/holiday.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vacation Day Optimizer: Longer Breaks, Fewer Days Off | Everyday Tools">
+<meta property="og:description" content="Find the best days to take off around weekends and public holidays to get the longest breaks from the fewest vacation days.">
+<meta property="og:url" content="https://YOUR-DOMAIN.com/holiday.html">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Vacation Day Optimizer: Longer Breaks, Fewer Days Off", "url": "https://YOUR-DOMAIN.com/holiday.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+</head>
+<body class="t-holiday">
+<div class="wrap">
+<header class="top"><a class="brand" href="index.html">🧰 Everyday Tools</a></header>
+<nav id="nav">
+<a href="watermark.html"><i>🛡️</i>ID Watermark</a>
+<a href="sleep.html"><i>🌙</i>Sleep Calculator</a>
+<a href="packing.html"><i>🧳</i>Packing List</a>
+<a href="holiday.html" aria-current="true"><i>🏖️</i>Vacation Planner</a>
+<a href="meds.html"><i>💊</i>Medication Chart</a>
+</nav>
+<main>
+<h1 class="pg">Vacation day optimizer</h1>
+<p class="lead">Add your public holidays and the number of vacation days you have. We'll show the longest breaks you can get.</p>
+<section id="holiday" class="on">
+<h2>Vacation day optimizer</h2>
+<p class="hint">Enter your public holidays and how many days off you have. We'll find the longest breaks for the fewest vacation days.</p>
+<div class="row">
+<div><label for="ho-year">Year</label><input type="number" id="ho-year"></div>
+<div><label for="ho-leave">Vacation days available</label><input type="number" id="ho-leave" min="1" max="30" value="5"></div>
+</div>
+<label for="ho-wk">Weekend days</label>
+<select id="ho-wk"><option value="0,6">Saturday and Sunday</option><option value="5,6">Friday and Saturday</option><option value="6">Saturday only</option><option value="0">Sunday only</option></select>
+<label for="ho-cn">Add a country's fixed-date holidays</label>
+<select id="ho-cn"><option value="">Choose a country</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="CA">Canada</option><option value="AU">Australia</option><option value="NZ">New Zealand</option><option value="IE">Ireland</option><option value="DE">Germany</option><option value="FR">France</option><option value="NL">Netherlands</option><option value="JP">Japan</option></select>
+<p class="hint">Holidays that move (Thanksgiving, Easter, Memorial Day, Golden Week substitutes) aren't included. Add them below. Check your official calendar before booking.</p>
+<label for="ho-date">Add a holiday date</label>
+<div class="row"><input type="date" id="ho-date"><button class="alt" id="ho-add" style="margin:0">Add</button></div>
+<div class="chips" id="ho-chips"></div>
+<button id="ho-go">Find the best breaks</button>
+<div class="res" id="ho-res"></div>
+</section>
+</main>
+<aside class="about"><h2>Frequently asked questions</h2>
+<details><summary>How does it find the best breaks?</summary><p>It looks at every stretch of the year, counts weekends and holidays as free, and ranks breaks by how many days off you get per vacation day used.</p></details><details><summary>Are all public holidays included?</summary><p>Only fixed-date holidays for the listed countries. Holidays that move, such as Thanksgiving or Easter, need to be added by hand.</p></details><details><summary>Can I use a different weekend?</summary><p>Yes. Choose Saturday and Sunday, Friday and Saturday, or a single day.</p></details></aside>
+<footer><p><a href="index.html">All tools</a><a href="privacy.html">Privacy</a></p><p>All calculations happen on your device. Nothing is sent to a server.</p></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const now=new Date();$("ho-year").value=now.getMonth()===11?now.getFullYear()+1:now.getFullYear();
+/* 4. Vacation optimizer */
+let hols=[];const DN=864e5,key=d=>d.toISOString().slice(0,10);
+function chips(){hols.sort();$("ho-chips").innerHTML=hols.map(h=>`<span class="chip">${new Date(h+"T00:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}<button aria-label="Remove" data-d="${h}">✕</button></span>`).join("")||'<span class="hint">No holidays added. Only weekends will count as days off.</span>';}
+$("ho-chips").onclick=e=>{const d=e.target.dataset.d;if(d){hols=hols.filter(x=>x!==d);chips();}};
+$("ho-add").onclick=()=>{const v=$("ho-date").value;if(v&&!hols.includes(v)){hols.push(v);chips();}$("ho-date").value="";};
+const CH={US:[[1,1],[6,19],[7,4],[11,11],[12,25]],GB:[[1,1],[12,25],[12,26]],CA:[[1,1],[7,1],[9,30],[11,11],[12,25],[12,26]],AU:[[1,1],[1,26],[4,25],[12,25],[12,26]],NZ:[[1,1],[1,2],[2,6],[4,25],[12,25],[12,26]],IE:[[1,1],[3,17],[12,25],[12,26]],DE:[[1,1],[5,1],[10,3],[12,25],[12,26]],FR:[[1,1],[5,1],[5,8],[7,14],[8,15],[11,1],[11,11],[12,25]],NL:[[1,1],[4,27],[12,25],[12,26]],JP:[[1,1],[2,11],[2,23],[4,29],[5,3],[5,4],[5,5],[11,3],[11,23]]};
+$("ho-cn").onchange=()=>{const c=CH[$("ho-cn").value];if(!c)return;const y=+$("ho-year").value;c.forEach(([m,d])=>{const k=y+"-"+pad(m)+"-"+pad(d);if(!hols.includes(k))hols.push(k);});chips();};
+chips();
+const BD=d=>d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
+$("ho-go").onclick=()=>{const y=+$("ho-year").value,N=+$("ho-leave").value,wk=$("ho-wk").value.split(",").map(Number),H=new Set(hols);
+const start=Date.UTC(y,0,1),days=Math.round((Date.UTC(y+1,0,1)-start)/DN);
+const off=[];for(let i=0;i<days;i++){const dt=new Date(start+i*DN);off.push(wk.includes(dt.getUTCDay())||H.has(key(dt)));}
+const W=[];for(let a=0;a<days;a++){if(!off[a]||(a>0&&off[a-1]))continue;let used=0;
+for(let b=a;b<days&&b-a<30;b++){if(!off[b])used++;if(used>N)break;if(off[b]&&used>0&&(b===days-1||!off[b+1]))W.push({a,b,len:b-a+1,used});}}
+W.sort((x,y)=>y.len/y.used-x.len/x.used||y.len-x.len);const pick=[];
+for(const w of W){if(pick.length>=6)break;if(w.len>=4&&pick.every(p=>w.b<p.a||w.a>p.b))pick.push(w);}
+pick.sort((x,y)=>x.a-y.a);
+$("ho-res").innerHTML=pick.length?pick.map(w=>`<div class="win"><b>${w.len} days off for just ${w.used} vacation day${w.used>1?"s":""}</b><br>${BD(new Date(start+w.a*DN))} to ${BD(new Date(start+w.b*DN))}</div>`).join("")+'<p class="note">Confirm dates with your employer and the official holiday calendar before booking.</p>':'<p class="note">No good breaks found. Try more vacation days or add more holidays.</p>';};
+</script>
+</body>
+</html>
