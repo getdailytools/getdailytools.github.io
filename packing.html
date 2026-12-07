@@ -89,8 +89,11 @@ const $=id=>document.getElementById(id);
 /*PURE*/
 function genItems(days,wx,ty,lf){
 const I=[],has=x=>ty.includes(x),add=(c,n,q)=>{if(!I.some(i=>i.c===c&&i.n.toLowerCase()===n.toLowerCase()))I.push({c,n,q:q||1,p:false,x:false,u:false});};
-const eff=lf>0?Math.min(days,lf):days,C="Clothing";
-add(C,"Underwear",eff+1);add(C,"Socks (pairs)",eff+1);add(C,"Tops",Math.max(1,Math.ceil(eff*.75)));add(C,"Pants or shorts",Math.max(1,Math.ceil(eff/3)));add(C,"Sleepwear",Math.max(1,Math.ceil(eff/5)));
+const laundryInterval=[3,5,7,10].includes(Number(lf))?Number(lf):0;
+const eff=laundryInterval>0?Math.min(days,laundryInterval):days,C="Clothing";
+// Pack one outfit per day in each laundry cycle, plus a spare set of basics.
+// Without laundry, quantities cover the entire trip (up to the 60-day input limit).
+add(C,"Underwear",eff+1);add(C,"Socks (pairs)",eff+1);add(C,"Tops",eff);add(C,"Pants or shorts",Math.max(1,Math.ceil(eff/3)));add(C,"Sleepwear",Math.max(1,Math.ceil(eff/4)));
 if(lf>0&&days>lf)add(C,"Laundry bag and detergent");
 if(wx==="hot"){add(C,"Sunglasses");add(C,"Hat");add(C,"Sandals");}
 if(wx==="cold"){add(C,"Warm jacket");add(C,"Thermal base layers",Math.max(1,Math.ceil(eff/4)));add(C,"Scarf");add(C,"Gloves");add(C,"Beanie");add(C,"Warm socks (pairs)",Math.max(1,Math.ceil(eff/3)));}
@@ -104,7 +107,7 @@ const D="Documents and money";add(D,"ID or driver's license");add(D,"Tickets and
 if(has("intl")){add(D,"Passport (check expiry date)");add(D,"Visa or travel authorization confirmation");add(D,"Travel insurance");add(D,"Foreign currency");}
 if(has("biz")){add("Work","Laptop and charger");add("Work","Business attire",Math.max(1,Math.ceil(eff/3)));add("Work","Business cards and notebook");}
 if(has("beach")){add("Beach","Swimwear",days>3?2:1);add("Beach","Beach towel");add("Beach","Waterproof phone case");add("Beach","Flip-flops");}
-if(has("hike")){add("Hiking","Hiking boots");add("Hiking","Hiking socks (pairs)",Math.max(2,Math.min(eff,5)));add("Hiking","Water bottle");add("Hiking","Energy snacks");add("Hiking","Flashlight");add("Hiking","Offline maps");}
+if(has("hike")){add("Hiking","Hiking boots");add("Hiking","Hiking socks (pairs)",Math.max(2,eff+1));add("Hiking","Water bottle");add("Hiking","Energy snacks");add("Hiking","Flashlight");add("Hiking","Offline maps");}
 if(has("kids")){add("Kids","Kids' outfits",eff+1);add("Kids","Favorite toy");add("Kids","Wipes");add("Kids","Kids' medicine and snacks");add("Kids","Entertainment for the journey");}
 return I;}
 /*END*/
@@ -117,7 +120,7 @@ const qOK=v=>{const n=Number(v);return String(v).trim()!==""&&Number.isInteger(n
 function prog(){const t=items.length,p=items.filter(i=>i.p).length;$("pk-cnt").textContent=p+" of "+t+" packed";$("pk-bar").max=Math.max(1,t);$("pk-bar").value=p;}
 function render(){if(!meta)return;$("pk-wrap").hidden=false;
 const eff=meta.lf>0?Math.min(meta.days,meta.lf):meta.days,lw=meta.lf>0&&meta.days>meta.lf;
-$("pk-sum").textContent=meta.days+" day trip, "+WX[meta.wx].toLowerCase()+" weather"+(meta.ty.length?", "+meta.ty.map(t=>TY[t].toLowerCase()).join(", "):"")+". "+(lw?"Clothing is sized for "+eff+" days between laundry stops (laundry every "+meta.lf+" days), plus one spare set of underwear and socks.":"Clothing is sized for all "+meta.days+(meta.days===1?" day":" days")+" with no laundry, plus one spare set of underwear and socks.");
+$("pk-sum").textContent=meta.days+" day trip, "+WX[meta.wx].toLowerCase()+" weather"+(meta.ty.length?", "+meta.ty.map(t=>TY[t].toLowerCase()).join(", "):"")+". "+(lw?"Clothing quantities cover each "+meta.lf+"-day laundry cycle (up to "+eff+" days at a time), with one spare set of underwear and socks. Tops are planned for each day; trousers and sleepwear can be reworn.":"Clothing quantities cover all "+meta.days+(meta.days===1?" day":" days")+" without laundry, with one spare set of underwear and socks. Tops are planned for each day; trousers and sleepwear can be reworn.");
 $("pk-res").innerHTML=cats().map(c=>`<h3>${esc(c)}</h3>`+items.map((it,i)=>it.c!==c?"":`<div class="it${it.p?" done":""}"><input type="checkbox" class="pc" data-i="${i}" ${it.p?"checked":""} aria-label="Packed: ${esc(it.n)}"><input type="text" class="pn" data-i="${i}" value="${esc(it.n)}" maxlength="60" aria-label="Item name"><input type="number" class="pq" data-i="${i}" value="${it.q}" min="1" max="99" step="1" aria-label="Quantity of ${esc(it.n)}"><button class="alt del" data-i="${i}" aria-label="Delete ${esc(it.n)}">&#10005;</button></div>`).join("")).join("");
 const sel=$("pk-ac");const cur=sel.value;sel.innerHTML=[...new Set([...cats(),"Other"])].map(c=>`<option>${esc(c)}</option>`).join("");if(cur)sel.value=cur;
 prog();}
