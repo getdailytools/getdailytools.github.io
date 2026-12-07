@@ -13,6 +13,24 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Vacation Day Optimizer: Longer Breaks, Fewer Days Off", "url": "https://getdailytools.github.io/holiday.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<style>
+.hl{list-style:none;margin:10px 0 0;padding:0}
+.hl li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--bg)}
+.hl .d{font-weight:700}.hl .n{flex:1;min-width:8em}
+.tag{font-size:.75rem;padding:1px 8px;border-radius:99px;background:var(--acc2);color:var(--acct)}
+.hl button,.it button{margin:0;padding:6px 12px;font-size:.85rem}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:8px 0}.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:700}
+.sumbox{background:var(--acc2);border-radius:12px;padding:12px 14px;margin-top:6px}
+.note{min-height:1.2em}
+.it{display:flex;align-items:center;gap:8px;margin:4px 0}
+.it .pn{flex:1;min-width:0;padding:7px 9px}.it .pq{width:4.4em;padding:7px}
+.it.done .pn{text-decoration:line-through;opacity:.6}
+.pbar{margin:4px 0 8px}.pbar progress{display:block;width:100%;height:12px;accent-color:var(--acc);margin-top:4px}
+.addf{margin-top:16px;padding-top:6px;border-top:1px dashed var(--line)}
+.pk-print{display:none}
+@media print{#pk-form,#pk-wrap,#ho-list,.note{display:none!important}.pk-print{display:block!important;color:#000}.pk-print h2{color:#000}.pk-print h3{margin:12px 0 4px;border-bottom:1px solid #888;color:#000}.pk-print ul{list-style:none;padding:0;margin:0}.pk-print li{padding:3px 0;font-size:15px}}
+</style>
 </head>
 <body class="t-holiday">
 <div class="wrap">
@@ -29,21 +47,23 @@
 <p class="lead">Add your public holidays and the number of vacation days you have. We'll show the longest breaks you can get.</p>
 <section id="holiday" class="on">
 <h2>Vacation day optimizer</h2>
-<p class="hint">Enter your public holidays and how many days off you have. We'll find the longest breaks for the fewest vacation days.</p>
+<p class="hint">Enter your public holidays and how many vacation days you have. We pick the best breaks, and together they never use more than your allowance.</p>
 <div class="row">
-<div><label for="ho-year">Year</label><input type="number" id="ho-year"></div>
-<div><label for="ho-leave">Vacation days available</label><input type="number" id="ho-leave" min="1" max="30" value="5"></div>
+<div><label for="ho-year">Year</label><input type="number" id="ho-year" min="2000" max="2100" step="1" inputmode="numeric"></div>
+<div><label for="ho-leave">Vacation days available</label><input type="number" id="ho-leave" min="1" max="60" step="1" value="5" inputmode="numeric"></div>
 </div>
 <label for="ho-wk">Weekend days</label>
 <select id="ho-wk"><option value="0,6">Saturday and Sunday</option><option value="5,6">Friday and Saturday</option><option value="6">Saturday only</option><option value="0">Sunday only</option></select>
-<label for="ho-cn">Add a country's fixed-date holidays</label>
-<select id="ho-cn"><option value="">Choose a country</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="CA">Canada</option><option value="AU">Australia</option><option value="NZ">New Zealand</option><option value="IE">Ireland</option><option value="DE">Germany</option><option value="FR">France</option><option value="NL">Netherlands</option><option value="JP">Japan</option></select>
-<p class="hint">Holidays that move (Thanksgiving, Easter, Memorial Day, Golden Week substitutes) aren't included. Add them below. Check your official calendar before booking.</p>
-<label for="ho-date">Add a holiday date</label>
-<div class="row"><input type="date" id="ho-date"><button class="alt" id="ho-add" style="margin:0">Add</button></div>
-<div class="chips" id="ho-chips"></div>
+<label for="ho-cn">Country (adds its fixed-date public holidays)</label>
+<select id="ho-cn"><option value="">None, I'll add my own</option><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="CA">Canada</option><option value="AU">Australia</option><option value="NZ">New Zealand</option><option value="IE">Ireland</option><option value="DE">Germany</option><option value="FR">France</option><option value="NL">Netherlands</option><option value="JP">Japan</option></select>
+<p class="hint" id="ho-cnote">Only holidays with a fixed date are added. Holidays that move (festivals, Easter, Thanksgiving) and state or regional holidays are not included. Add them below from your official calendar.</p>
+<label for="ho-date">Add or edit a holiday</label>
+<div class="row"><div><input type="date" id="ho-date" aria-label="Holiday date"></div><div><input type="text" id="ho-name" maxlength="40" placeholder="Name (optional)" aria-label="Holiday name"></div></div>
+<div class="btns"><button id="ho-add">Add holiday</button><button class="alt" id="ho-cancel" hidden>Cancel edit</button></div>
+<p class="note" id="ho-err" role="alert"></p>
+<ul class="hl" id="ho-list"></ul>
 <button id="ho-go">Find the best breaks</button>
-<div class="res" id="ho-res"></div>
+<div class="res" id="ho-res" aria-live="polite"></div>
 </section>
 </main>
 <aside class="about"><h2>Frequently asked questions</h2>
@@ -53,25 +73,65 @@
 <script>
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,"0");
-const now=new Date();$("ho-year").value=now.getMonth()===11?now.getFullYear()+1:now.getFullYear();
-/* 4. Vacation optimizer */
-let hols=[];const DN=864e5,key=d=>d.toISOString().slice(0,10);
-function chips(){hols.sort();$("ho-chips").innerHTML=hols.map(h=>`<span class="chip">${new Date(h+"T00:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}<button aria-label="Remove" data-d="${h}">✕</button></span>`).join("")||'<span class="hint">No holidays added. Only weekends will count as days off.</span>';}
-$("ho-chips").onclick=e=>{const d=e.target.dataset.d;if(d){hols=hols.filter(x=>x!==d);chips();}};
-$("ho-add").onclick=()=>{const v=$("ho-date").value;if(v&&!hols.includes(v)){hols.push(v);chips();}$("ho-date").value="";};
-const CH={US:[[1,1],[6,19],[7,4],[11,11],[12,25]],GB:[[1,1],[12,25],[12,26]],CA:[[1,1],[7,1],[9,30],[11,11],[12,25],[12,26]],AU:[[1,1],[1,26],[4,25],[12,25],[12,26]],NZ:[[1,1],[1,2],[2,6],[4,25],[12,25],[12,26]],IE:[[1,1],[3,17],[12,25],[12,26]],DE:[[1,1],[5,1],[10,3],[12,25],[12,26]],FR:[[1,1],[5,1],[5,8],[7,14],[8,15],[11,1],[11,11],[12,25]],NL:[[1,1],[4,27],[12,25],[12,26]],JP:[[1,1],[2,11],[2,23],[4,29],[5,3],[5,4],[5,5],[11,3],[11,23]]};
-$("ho-cn").onchange=()=>{const c=CH[$("ho-cn").value];if(!c)return;const y=+$("ho-year").value;c.forEach(([m,d])=>{const k=y+"-"+pad(m)+"-"+pad(d);if(!hols.includes(k))hols.push(k);});chips();};
-chips();
-const BD=d=>d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
-$("ho-go").onclick=()=>{const y=+$("ho-year").value,N=+$("ho-leave").value,wk=$("ho-wk").value.split(",").map(Number),H=new Set(hols);
-const start=Date.UTC(y,0,1),days=Math.round((Date.UTC(y+1,0,1)-start)/DN);
-const off=[];for(let i=0;i<days;i++){const dt=new Date(start+i*DN);off.push(wk.includes(dt.getUTCDay())||H.has(key(dt)));}
-const W=[];for(let a=0;a<days;a++){if(!off[a]||(a>0&&off[a-1]))continue;let used=0;
-for(let b=a;b<days&&b-a<30;b++){if(!off[b])used++;if(used>N)break;if(off[b]&&used>0&&(b===days-1||!off[b+1]))W.push({a,b,len:b-a+1,used});}}
-W.sort((x,y)=>y.len/y.used-x.len/x.used||y.len-x.len);const pick=[];
-for(const w of W){if(pick.length>=6)break;if(w.len>=4&&pick.every(p=>w.b<p.a||w.a>p.b))pick.push(w);}
-pick.sort((x,y)=>x.a-y.a);
-$("ho-res").innerHTML=pick.length?pick.map(w=>`<div class="win"><b>${w.len} days off for just ${w.used} vacation day${w.used>1?"s":""}</b><br>${BD(new Date(start+w.a*DN))} to ${BD(new Date(start+w.b*DN))}</div>`).join("")+'<p class="note">Confirm dates with your employer and the official holiday calendar before booking.</p>':'<p class="note">No good breaks found. Try more vacation days or add more holidays.</p>';};
+/*PURE*/
+const DN=864e5;
+function planBreaks(y,N,wk,H){
+const start=Date.UTC(y,0,1),days=Math.round((Date.UTC(y+1,0,1)-start)/DN),off=[];
+for(let i=0;i<days;i++){const dt=new Date(start+i*DN);off.push(wk.includes(dt.getUTCDay())||H.has(dt.toISOString().slice(0,10)));}
+const S=Array.from({length:days+2},()=>[]);
+for(let a=0;a<days;a++){if(!off[a]||(a>0&&off[a-1]))continue;let u=0;
+for(let b=a;b<days&&b-a<45;b++){if(!off[b])u++;if(u>N)break;if(off[b]&&u>0&&(b===days-1||!off[b+1]))S[a].push({a,b,len:b-a+1,used:u});}}
+const f=Array.from({length:days+2},()=>new Array(N+1).fill(-1)),bk=Array.from({length:days+2},()=>new Array(N+1).fill(null));f[0][0]=0;
+for(let t=0;t<=days;t++)for(let u=0;u<=N;u++){const v=f[t][u];if(v<0)continue;
+if(v>f[t+1][u]){f[t+1][u]=v;bk[t+1][u]={t,u};}
+for(const w of S[t]){const nt=Math.min(w.b+2,days+1),nu=u+w.used;if(nu>N)continue;const nv=v+w.len;if(nv>f[nt][nu]){f[nt][nu]=nv;bk[nt][nu]={t,u,w};}}}
+let bu=0;for(let u=1;u<=N;u++)if(f[days+1][u]>f[days+1][bu])bu=u;
+const out=[];let t=days+1,u=bu;
+while(t>0){const k=bk[t][u];if(!k)break;if(k.w)out.push(k.w);t=k.t;u=k.u;}
+out.reverse();
+return out.map(w=>{const runs=[];for(let i=w.a;i<=w.b;i++){if(off[i])continue;if(runs.length&&runs[runs.length-1][1]===i-1)runs[runs.length-1][1]=i;else runs.push([i,i]);}
+return {...w,startMs:start+w.a*DN,endMs:start+w.b*DN,off:w.len-w.used,runs};});}
+/*END*/
+const CH={IN:[[1,26,"Republic Day"],[8,15,"Independence Day"],[10,2,"Gandhi Jayanti"],[12,25,"Christmas Day"]],
+US:[[1,1],[6,19,"Juneteenth"],[7,4,"Independence Day"],[11,11,"Veterans Day"],[12,25]],GB:[[1,1],[12,25],[12,26]],CA:[[1,1],[7,1,"Canada Day"],[9,30,"Truth and Reconciliation Day"],[11,11,"Remembrance Day"],[12,25],[12,26]],
+AU:[[1,1],[1,26,"Australia Day"],[4,25,"Anzac Day"],[12,25],[12,26]],NZ:[[1,1],[1,2],[2,6,"Waitangi Day"],[4,25,"Anzac Day"],[12,25],[12,26]],IE:[[1,1],[3,17,"St Patrick's Day"],[12,25],[12,26]],
+DE:[[1,1],[5,1],[10,3,"German Unity Day"],[12,25],[12,26]],FR:[[1,1],[5,1],[5,8,"Victory in Europe Day"],[7,14,"Bastille Day"],[8,15,"Assumption"],[11,1,"All Saints' Day"],[11,11,"Armistice Day"],[12,25]],
+NL:[[1,1],[4,27,"King's Day"],[12,25],[12,26]],JP:[[1,1],[2,11,"National Foundation Day"],[2,23,"Emperor's Birthday"],[4,29,"Showa Day"],[5,3,"Constitution Day"],[5,4,"Greenery Day"],[5,5,"Children's Day"],[11,3,"Culture Day"],[11,23,"Labor Thanksgiving Day"]]};
+const NM={"1-1":"New Year's Day","12-25":"Christmas Day","12-26":"Boxing Day / St Stephen's Day","5-1":"Labour Day"};
+let hols=[],editKey="";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const err=m=>{$("ho-err").textContent=m||"";};
+const getYear=()=>{const v=$("ho-year").value.trim(),y=Number(v);return v!==""&&Number.isInteger(y)&&y>=2000&&y<=2100?y:null;};
+const getLeave=()=>{const v=$("ho-leave").value.trim(),n=Number(v);return v!==""&&Number.isInteger(n)&&n>=1&&n<=60?n:null;};
+const F=ms=>new Date(ms).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
+const FD=s=>F(Date.parse(s+"T00:00:00Z"));
+function dateErr(s,y){if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return "Choose a valid date.";const [Y,M,D]=s.split("-").map(Number),d=new Date(Date.UTC(Y,M-1,D));
+if(d.getUTCFullYear()!==Y||d.getUTCMonth()!==M-1||d.getUTCDate()!==D)return "That date doesn't exist.";if(Y!==y)return "The date must be in "+y+" (the selected year).";return "";}
+function applyCountry(){const y=getYear();hols=hols.filter(h=>h.src!=="auto");const c=CH[$("ho-cn").value];if(!c||y===null)return;
+c.forEach(([m,d,n])=>{const k=y+"-"+pad(m)+"-"+pad(d);if(!hols.some(h=>h.d===k))hols.push({d:k,n:n||NM[m+"-"+d]||"Public holiday",src:"auto"});});}
+function draw(){const y=getYear(),vis=hols.filter(h=>y!==null&&h.d.startsWith(y+"-")).sort((a,b)=>a.d.localeCompare(b.d)),hid=hols.length-vis.length;
+$("ho-list").innerHTML=vis.map(h=>`<li><span class="d">${FD(h.d)}</span><span class="n">${esc(h.n)}</span><span class="tag">${h.src==="auto"?"Fixed national":"Added by you"}</span><button class="alt" data-e="${h.d}" aria-label="Edit ${esc(h.n)}">Edit</button><button class="alt" data-r="${h.d}" aria-label="Remove ${esc(h.n)}">Remove</button></li>`).join("")||'<li class="hint">No holidays yet. Only weekends will count as days off.</li>';
+if(hid)$("ho-list").insertAdjacentHTML("beforeend",`<li class="hint">${hid} holiday(s) from other years are hidden and ignored.</li>`);}
+function resetForm(){editKey="";$("ho-date").value="";$("ho-name").value="";$("ho-add").textContent="Add holiday";$("ho-cancel").hidden=true;}
+function stale(){$("ho-res").innerHTML="";}
+$("ho-year").onchange=()=>{const y=getYear();if(y===null){err("Enter a whole year between 2000 and 2100.");return;}err("");resetForm();applyCountry();draw();stale();};
+$("ho-cn").onchange=()=>{if(getYear()===null){err("Enter a valid year first.");$("ho-cn").value="";return;}err("");applyCountry();draw();stale();
+$("ho-cnote").textContent=$("ho-cn").value==="IN"?"India: Republic Day, Independence Day, Gandhi Jayanti and Christmas Day are fixed-date national holidays. Festivals such as Holi, Diwali and Eid follow lunar calendars, and state holidays differ by state, so add them yourself from your official state or employer list.":"Only holidays with a fixed date are added. Holidays that move (festivals, Easter, Thanksgiving) and state or regional holidays are not included. Add them below from your official calendar.";};
+$("ho-add").onclick=()=>{const y=getYear();if(y===null)return err("Enter a whole year between 2000 and 2100 first.");const s=$("ho-date").value;if(!s)return err("Choose a holiday date.");
+const e=dateErr(s,y);if(e)return err(e);const n=$("ho-name").value.trim().slice(0,40);
+if(editKey){if(s!==editKey&&hols.some(h=>h.d===s))return err("That date is already in your list.");const h=hols.find(x=>x.d===editKey);if(h){h.d=s;h.n=n||h.n;h.src="custom";}}
+else{if(hols.some(h=>h.d===s))return err("That date is already in your list.");hols.push({d:s,n:n||"Holiday",src:"custom"});}
+err("");resetForm();draw();stale();};
+$("ho-cancel").onclick=()=>{err("");resetForm();};
+$("ho-list").onclick=e=>{const r=e.target.dataset.r,ed=e.target.dataset.e;
+if(r){hols=hols.filter(h=>h.d!==r);if(editKey===r)resetForm();draw();stale();}
+if(ed){const h=hols.find(x=>x.d===ed);if(h){editKey=ed;$("ho-date").value=h.d;$("ho-name").value=h.n;$("ho-add").textContent="Save changes";$("ho-cancel").hidden=false;$("ho-date").focus();}}};
+$("ho-go").onclick=()=>{const y=getYear();if(y===null)return err("Enter a whole year between 2000 and 2100.");const N=getLeave();if(N===null)return err("Vacation days must be a whole number from 1 to 60.");err("");
+const H=new Set(hols.filter(h=>h.d.startsWith(y+"-")).map(h=>h.d)),P=planBreaks(y,N,$("ho-wk").value.split(",").map(Number),H);
+if(!P.length){$("ho-res").innerHTML='<p class="note">No breaks found. Try more vacation days or add more holidays.</p>';return;}
+const used=P.reduce((s,p)=>s+p.used,0),tot=P.reduce((s,p)=>s+p.len,0);
+$("ho-res").innerHTML=`<div class="sumbox"><b>Total vacation days used: ${used} of ${N}</b> (${N-used} left)<br>Total days off across ${P.length} break${P.length>1?"s":""}: ${tot}</div>`+P.map((p,i)=>`<div class="win"><b>Plan ${i+1}: ${F(p.startMs)} to ${F(p.endMs)}</b><dl class="kv"><dt>Start</dt><dd>${F(p.startMs)}</dd><dt>End</dt><dd>${F(p.endMs)}</dd><dt>Calendar days</dt><dd>${p.len}</dd><dt>Weekend and holiday days</dt><dd>${p.off}</dd><dt>Working days</dt><dd>${p.used}</dd><dt>Vacation days needed</dt><dd>${p.used}</dd></dl><div class="hint">Take leave: ${p.runs.map(r=>r[0]===r[1]?F(p.startMs+(r[0]-p.a)*DN):F(p.startMs+(r[0]-p.a)*DN)+" to "+F(p.startMs+(r[1]-p.a)*DN)).join(", ")}</div></div>`).join("")+'<p class="note">Confirm dates with your employer and the official holiday calendar before booking.</p>';};
+const n0=new Date();$("ho-year").value=n0.getMonth()===11?n0.getFullYear()+1:n0.getFullYear();draw();
 </script>
 </body>
 </html>
